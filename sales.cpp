@@ -102,8 +102,121 @@ double get_amount()
 
 	return amount;
 }
-void load_sales_from_file(vector<Sale>& sales);
-void view_sales(string month, vector<Sale> sales);
-void edit_sales(string month, double amount, vector<Sale>& sales);
-void display_summary(vector<Sale> sales);
-void handle_command(string command, vector<Sale>& sales);
+
+void load_sales_from_file(vector<Sale>& sales)
+{
+	ifstream inputfile;
+	inputfile.open("monthly_sales.txt");
+
+	if (inputfile)
+	{
+		string month;
+		double amount;
+
+		while (!inputfile.eof())
+		{
+			inputfile >> month;
+			inputfile >> amount;
+
+			Sale sale = Sale();
+			sale.month = month;
+			sale.amount = amount;
+
+			sales.push_back(sale);
+		}
+		inputfile.close();
+	}
+	else
+	{
+		SalesFileNotFound ex;
+		ex.message = "Sales file was not found.";
+		throw ex;
+	}
+}
+
+void view_sales(string month, vector<Sale> sales)
+{
+	cout << "Sales amount for " << to_sentence_case(month) << " is ";
+	cout.imbue(locale(""));
+	for (Sale sale : sales)
+	{
+		if (sale.month == to_sentence_case(month))
+		{
+			cout << sale.amount << endl;
+		}
+	}
+}
+
+void edit_sales(string month, double amount, vector<Sale>& sales)
+{
+	for (int i = 0; i < sales.size(); i++)
+	{
+		Sale sale = sales[i];
+		if (sale.month == to_sentence_case(month))
+		{
+			sale.amount = amount;
+			sales[i] = sale;
+			cout << "Sales amount for " << to_sentence_case(month) << " is " << amount << endl;
+			break;
+		}
+	}
+
+	// modify the file data by rewriting //
+	ofstream outputfile;
+	outputfile.open("monthly_sales.txt");
+
+	outputfile << fixed << showpoint << setprecision(2);
+	for (int i = 0; i < sales.size(); i++)
+	{
+		Sale sale = sales[i];
+		outputfile << sale.month << '\t' << sale.month;
+		if (i == sales.size() - 1) //write new line as long as not the last itme //
+		{
+			outputfile << endl;
+		}
+	}
+	outputfile.close();
+}
+
+void display_summary(vector<Sale> sales)
+{
+	double totalForYear = 0.0;
+	double salesForMonth = 0.0;
+	for (auto monthData : sales)
+	{
+		salesForMonth = monthData.amount;
+		totalForYear += salesForMonth;
+	}
+	double average = totalForYear / 12;
+
+	cout.imbue(locale(""));
+	cout << left << setw(16) << "Yearly Total: " << right << setw(15) << totalForYear << endl;
+	cout << left << setw(16) << "Monthly Average: " << right << setw(15) << average << endl;
+}
+
+void handle_command(string command, vector<Sale>& sales)
+{
+	if (command == "view")
+	{
+		string month = get_month();
+		view_sales(month, sales);
+	}
+	else if (command == "edit")
+	{
+		string month = get_month();
+		double amount = get_amount();
+		edit_sales(month, amount, sales);
+	}
+	else if (command == "totals")
+	{
+		display_summary(sales);
+	}
+	else if (command == "exit")
+	{
+		cout << "Bye!" << endl;
+	}
+	else
+	{
+		cout << "Invalid Command... Try again!";
+	}
+}
